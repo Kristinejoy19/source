@@ -1,0 +1,1739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="One Source — a knowledge hub with four bite-sized games: true-or-false trivia, multiple-choice quizzes, a memory challenge, and a word-decoding puzzle. Play at any age, at your own pace.">
+    <meta name="theme-color" content="#0a0a0c">
+    <meta name="color-scheme" content="dark">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="One Source">
+    <title>One Source — Knowledge &amp; Memory Game Hub</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cline x1='50' y1='50' x2='50' y2='14' stroke='%2300f0ff' stroke-width='7'/%3E%3Cline x1='50' y1='50' x2='86' y2='50' stroke='%23ff0055' stroke-width='7'/%3E%3Cline x1='50' y1='50' x2='50' y2='86' stroke='%23ffb800' stroke-width='7'/%3E%3Cline x1='50' y1='50' x2='14' y2='50' stroke='%23b76bff' stroke-width='7'/%3E%3Ccircle cx='50' cy='14' r='7' fill='%2300f0ff'/%3E%3Ccircle cx='86' cy='50' r='7' fill='%23ff0055'/%3E%3Ccircle cx='50' cy='86' r='7' fill='%23ffb800'/%3E%3Ccircle cx='14' cy='50' r='7' fill='%23b76bff'/%3E%3Ccircle cx='50' cy='50' r='15' fill='%2300ff66'/%3E%3C/svg%3E">
+    <style>
+        :root {
+            --neon-green: #00ff66;
+            --neon-blue: #00f0ff;
+            --neon-pink: #ff0055;
+            --neon-amber: #ffb800;
+            --neon-violet: #b76bff;
+            --dark-void: #0a0a0c;
+            --terminal-gray: #1a1a24;
+            --text-muted: #62627a;
+            --text-light: #e2e2e9;
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --accent-blue: #38bdf8;
+            --accent-green: #4ade80;
+            --accent-red: #f87171;
+            --text-main: #f8fafc;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Courier New', Courier, monospace; }
+
+        body {
+            background-color: var(--dark-void);
+            background-image:
+                radial-gradient(circle at 15% 20%, rgba(0, 240, 255, 0.06), transparent 40%),
+                radial-gradient(circle at 85% 80%, rgba(0, 255, 102, 0.06), transparent 40%);
+            color: var(--text-light);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 15px;
+            overflow-x: hidden;
+        }
+
+        button { font-family: inherit; }
+        button:focus-visible, .option-btn:focus-visible, .grid-tile:focus-visible, .letter-tile:focus-visible {
+            outline: 2px solid var(--neon-green);
+            outline-offset: 2px;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+        }
+
+        /* ===================== LOGO MARK ===================== */
+        .logo-mark { display: block; overflow: visible; }
+        .logo-mark .logo-ring {
+            fill: none;
+            stroke: var(--neon-blue);
+            stroke-width: 1.5;
+            stroke-dasharray: 5 8;
+            opacity: 0.55;
+            transform-origin: 50px 50px;
+            animation: logoRingSpin 9s linear infinite;
+        }
+        .logo-mark .logo-core {
+            transform-origin: 50px 50px;
+            animation: logoCorePulse 2.4s ease-in-out infinite;
+        }
+        .logo-mark .logo-spoke { stroke-width: 3; }
+        .logo-mark .logo-node { transform-origin: center; }
+        @keyframes logoRingSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @keyframes logoCorePulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.18); opacity: 0.82; }
+        }
+        .logo-mark-header { width: 26px; height: 26px; flex-shrink: 0; }
+        .logo-mark-intro {
+            width: 96px; height: 96px;
+            margin: 0 auto 18px auto;
+            filter: drop-shadow(0 0 10px rgba(0, 255, 102, 0.45));
+        }
+        .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+        .brand h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+        /* ===================== INTRO SCREEN ===================== */
+        #intro-screen {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: #050508;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        #matrix-canvas {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            opacity: 0.35;
+        }
+
+        .intro-scanline {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            background: repeating-linear-gradient(
+                to bottom,
+                rgba(0,0,0,0) 0px,
+                rgba(0,0,0,0) 2px,
+                rgba(0,0,0,0.15) 3px,
+                rgba(0,0,0,0) 4px
+            );
+            z-index: 2;
+        }
+
+        .intro-content {
+            position: relative;
+            z-index: 3;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        /* ---- One Source logo (icon + wordmark), shared by intro and header ---- */
+        .logo-block {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            margin-bottom: 22px;
+        }
+        .logo-icon { flex-shrink: 0; animation: iconPulse 3.2s ease-in-out infinite; overflow: visible; }
+        @keyframes iconPulse {
+            0%, 100% { filter: drop-shadow(0 0 3px rgba(0,255,102,0.5)); }
+            50% { filter: drop-shadow(0 0 9px rgba(0,240,255,0.75)); }
+        }
+        .logo-wordmark {
+            font-size: 1.9rem;
+            font-weight: bold;
+            letter-spacing: 4px;
+            text-align: left;
+            color: var(--neon-green);
+            text-shadow: 0 0 8px rgba(0,255,102,0.6);
+            position: relative;
+            animation: logoFlicker 3.2s infinite;
+            white-space: nowrap;
+        }
+        .logo-wordmark::before, .logo-wordmark::after {
+            content: "ONE SOURCE";
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            opacity: 0.7;
+        }
+        .logo-wordmark::before {
+            color: var(--neon-pink);
+            animation: glitchShift1 4.5s infinite;
+            clip-path: inset(0 0 55% 0);
+        }
+        .logo-wordmark::after {
+            color: var(--neon-blue);
+            animation: glitchShift2 5.1s infinite;
+            clip-path: inset(55% 0 0 0);
+        }
+        /* Compact header variant */
+        .header-logo { display: flex; align-items: center; gap: 8px; }
+        .header-logo .logo-icon { width: 24px; height: 24px; }
+        .header-logo h1 {
+            font-size: 1.15rem;
+            letter-spacing: 2px;
+            background: linear-gradient(to right, var(--neon-blue), var(--neon-green));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            white-space: nowrap;
+        }
+        @keyframes glitchShift1 {
+            0%, 92%, 100% { transform: translate(0,0); opacity: 0; }
+            93% { transform: translate(-3px, -1px); opacity: 0.8; }
+            95% { transform: translate(2px, 1px); opacity: 0.8; }
+            97% { transform: translate(0,0); opacity: 0; }
+        }
+        @keyframes glitchShift2 {
+            0%, 90%, 100% { transform: translate(0,0); opacity: 0; }
+            91% { transform: translate(3px, 1px); opacity: 0.8; }
+            94% { transform: translate(-2px, -1px); opacity: 0.8; }
+            96% { transform: translate(0,0); opacity: 0; }
+        }
+        @keyframes logoFlicker {
+            0%, 96%, 100% { opacity: 1; }
+            97% { opacity: 0.4; }
+            98% { opacity: 1; }
+            99% { opacity: 0.6; }
+        }
+
+        .intro-terminal {
+            width: 100%;
+            color: var(--neon-green);
+            font-size: 0.92rem;
+            line-height: 1.7;
+            min-height: 150px;
+        }
+
+        .intro-terminal .boot-line { white-space: pre-wrap; word-break: break-word; }
+        .intro-terminal .boot-line .cursor {
+            display: inline-block;
+            width: 8px; height: 14px;
+            background: var(--neon-green);
+            margin-left: 2px;
+            animation: blinkCursor 0.8s steps(1) infinite;
+            vertical-align: middle;
+        }
+        @keyframes blinkCursor { 0%, 50% { opacity: 1; } 51%, 100% { opacity: 0; } }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 10px;
+            background: #111;
+            border: 1px solid var(--neon-green);
+            margin-top: 20px;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(to right, var(--neon-green), var(--neon-blue));
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+
+        .access-stamp {
+            margin-top: 22px;
+            text-align: center;
+            font-size: 1.3rem;
+            font-weight: bold;
+            letter-spacing: 3px;
+            color: var(--neon-green);
+            border: 2px solid var(--neon-green);
+            border-radius: 6px;
+            padding: 10px;
+            opacity: 0;
+            transform: scale(0.85);
+            transition: opacity 0.25s, transform 0.25s;
+            box-shadow: 0 0 20px rgba(0,255,102,0.4);
+        }
+        .access-stamp.show { opacity: 1; transform: scale(1); }
+
+        .skip-intro {
+            margin-top: 24px;
+            background: none;
+            border: 1px solid var(--text-muted);
+            color: var(--text-muted);
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.75rem;
+            letter-spacing: 1px;
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+            position: relative;
+            z-index: 3;
+        }
+        .skip-intro:hover { border-color: var(--neon-green); color: var(--neon-green); }
+
+        /* ===================== MAIN HUB ===================== */
+        .app-window {
+            width: 100%;
+            max-width: 480px;
+            background: var(--terminal-gray);
+            border: 2px solid var(--neon-blue);
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.15);
+            border-radius: 12px;
+            overflow: hidden;
+            display: none;
+            flex-direction: column;
+        }
+
+        .main-header {
+            background: #111118;
+            padding: 12px 15px;
+            border-bottom: 2px solid #222230;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .main-header h1 {
+            font-size: 1.3rem;
+            letter-spacing: 2px;
+            background: linear-gradient(to right, var(--neon-blue), var(--neon-green));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-right { display: flex; align-items: center; gap: 8px; }
+
+        .rank-chip {
+            font-size: 0.6rem;
+            color: var(--neon-amber);
+            border: 1px solid var(--neon-amber);
+            padding: 3px 7px;
+            border-radius: 10px;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+        }
+
+        .mute-btn {
+            background: none;
+            border: 1px solid #3a3a52;
+            color: var(--text-muted);
+            width: 28px; height: 28px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+        .mute-btn:hover { border-color: var(--neon-blue); color: var(--neon-blue); }
+        .icon-btn {
+            background: none;
+            border: 1px solid #3a3a52;
+            color: var(--text-muted);
+            width: 28px; height: 28px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+        .icon-btn:hover { border-color: var(--neon-green); color: var(--neon-green); }
+
+        /* ===================== MODAL ===================== */
+        .modal-overlay {
+            position: fixed; inset: 0;
+            background: rgba(2, 2, 6, 0.75);
+            display: none;
+            align-items: center; justify-content: center;
+            z-index: 9998;
+            padding: 20px;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal-box {
+            background: var(--terminal-gray);
+            border: 2px solid var(--neon-blue);
+            border-radius: 14px;
+            max-width: 440px; width: 100%;
+            max-height: 85vh;
+            overflow-y: auto;
+            padding: 20px;
+            box-shadow: 0 0 30px rgba(0, 240, 255, 0.25);
+        }
+        .modal-box h2 {
+            font-size: 1.15rem;
+            color: var(--neon-green);
+            margin-bottom: 14px;
+            letter-spacing: 1px;
+        }
+        .modal-section { margin-bottom: 18px; }
+        .modal-section .modal-label {
+            font-size: 0.7rem; color: var(--text-muted);
+            text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;
+        }
+        .modal-help-item {
+            font-family: system-ui, sans-serif;
+            font-size: 0.88rem;
+            line-height: 1.5;
+            color: var(--text-light);
+            margin-bottom: 14px;
+            padding-bottom: 14px;
+            border-bottom: 1px dashed #2a2a3a;
+        }
+        .modal-help-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+        .modal-help-item strong { color: var(--accent-blue); display: block; margin-bottom: 4px; font-size: 0.95rem; }
+        .segmented { display: flex; gap: 8px; }
+        .segmented button {
+            flex: 1; padding: 10px 4px; border-radius: 8px;
+            border: 1px solid #3a3a52; background: #1a1a24; color: var(--text-light);
+            cursor: pointer; font-size: 0.68rem; font-weight: bold; text-transform: uppercase;
+            transition: all 0.15s;
+        }
+        .segmented button.active { border-color: var(--neon-green); color: var(--neon-green); background: rgba(0,255,102,0.08); }
+        .modal-close-btn {
+            width: 100%; background: var(--neon-blue); color: var(--dark-void);
+            border: none; padding: 12px; border-radius: 8px; font-weight: bold;
+            text-transform: uppercase; cursor: pointer; margin-top: 6px;
+        }
+        .modal-desc { font-size: 0.75rem; color: var(--text-muted); margin-top: 8px; line-height: 1.4; }
+
+        /* ===================== ACCESSIBILITY: LARGE TEXT MODE ===================== */
+        body.text-large .statement { font-size: 1.32rem; }
+        body.text-large .explanation { font-size: 1.02rem; }
+        body.text-large #uv-question { font-size: 1.18rem; }
+        body.text-large .option-btn { font-size: 1rem; padding: 15px; }
+        body.text-large .cp-hint { font-size: 0.85rem; }
+        body.text-large .cp-slot { width: 38px; height: 44px; font-size: 1.25rem; }
+        body.text-large .letter-tile { width: 44px; height: 44px; font-size: 1.2rem; }
+        body.text-large .fof-btn, body.text-large .action-btn, body.text-large .start-lock-btn { font-size: 1.05rem; padding: 16px; }
+        body.text-large .modal-help-item { font-size: 1rem; }
+        body.text-large .modal-help-item strong { font-size: 1.05rem; }
+
+        .nav-tabs {
+            display: flex;
+            background: #111118;
+            border-bottom: 1px solid #222230;
+            overflow-x: auto;
+        }
+
+        .tab-btn {
+            flex: 1;
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            padding: 11px 3px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.64rem;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            transition: all 0.2s;
+            border-bottom: 2px solid transparent;
+            white-space: nowrap;
+        }
+
+        .tab-btn.active {
+            color: var(--neon-blue);
+            border-bottom: 2px solid var(--neon-blue);
+            background: rgba(0, 240, 255, 0.05);
+        }
+
+        .game-view { display: none; padding: 20px; min-height: 440px; }
+
+        .game-view.active {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            animation: viewFadeIn 0.25s ease;
+        }
+        @keyframes viewFadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Game 1: Fact or Friction */
+        .fof-body { font-family: system-ui, sans-serif; }
+        .card-container { position: relative; height: 280px; width: 100%; margin-bottom: 20px; }
+        .card {
+            position: absolute; width: 100%; height: 100%;
+            background: var(--card-bg); border-radius: 16px; padding: 20px;
+            display: flex; flex-direction: column; justify-content: space-between;
+            border: 2px solid #334155; box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.3);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .category {
+            align-self: flex-start; font-size: 0.75rem; text-transform: uppercase;
+            letter-spacing: 0.1em; background: #334155; padding: 4px 10px;
+            border-radius: 12px; color: var(--accent-blue); font-weight: 700;
+        }
+        .statement {
+            font-family: system-ui, sans-serif; font-size: 1.1rem; font-weight: 600;
+            line-height: 1.4; text-align: center; margin: auto 0; color: var(--text-main);
+        }
+        .explanation {
+            font-family: system-ui, sans-serif; font-size: 0.88rem; color: #94a3b8;
+            text-align: center; display: none; line-height: 1.4;
+        }
+        .controls { display: flex; gap: 15px; width: 100%; }
+        .fof-btn { flex: 1; border: none; padding: 14px; border-radius: 12px; font-size: 0.95rem; font-weight: 700; cursor: pointer; transition: transform 0.1s; }
+        .fof-btn:active { transform: scale(0.96); }
+        .btn-fake { background-color: var(--accent-red); color: #000; }
+        .btn-fact { background-color: var(--accent-green); color: #000; }
+        .btn-next { background-color: var(--text-main); color: var(--bg-color); display: none; width: 100%; }
+        .best-streak-note { font-size: 0.7rem; color: var(--text-muted); text-align: center; margin-top: 8px; }
+
+        /* Game 2: Unveiled */
+        .status-bar { background: #111118; padding: 10px 0; display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .xp-bar-container { width: 100%; height: 4px; background: #000; margin-bottom: 15px; border-radius: 2px; overflow: hidden; }
+        .xp-bar-fill { height: 100%; background: var(--neon-green); width: 0%; transition: width 0.3s; }
+        .options-grid { display: flex; flex-direction: column; gap: 10px; }
+        .option-btn { background: #222230; border: 1px solid #3a3a52; color: var(--text-light); padding: 12px; border-radius: 6px; text-align: left; cursor: pointer; transition: all 0.15s; }
+        .option-btn:hover:not(:disabled) { border-color: var(--neon-blue); background: #28283a; }
+        .option-btn.correct { background: rgba(0, 255, 102, 0.15) !important; border-color: var(--neon-green) !important; color: var(--neon-green) !important; }
+        .option-btn.incorrect { background: rgba(255, 0, 85, 0.15) !important; border-color: var(--neon-pink) !important; color: var(--neon-pink) !important; }
+        .feedback-view { display: none; background: #111118; border: 1px dashed var(--text-muted); padding: 12px; border-radius: 6px; font-size: 0.8rem; margin: 15px 0; }
+        .action-btn { width: 100%; background: var(--neon-blue); color: var(--dark-void); border: none; padding: 14px; border-radius: 6px; font-weight: bold; text-transform: uppercase; cursor: pointer; display: none; }
+
+        /* Game 3: Gridlock Reactor Core */
+        .gridlock-stats { display: flex; justify-content: space-between; margin-bottom: 15px; font-size: 0.9rem; color: var(--neon-blue); }
+        .grid-core { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px; }
+        .grid-tile { aspect-ratio: 1; background: #1a1a24; border: 2px solid #3a3a52; border-radius: 8px; cursor: pointer; transition: all 0.1s; }
+        .grid-tile.active-flash { background: var(--neon-blue); box-shadow: 0 0 15px var(--neon-blue); border-color: #fff; }
+        .grid-tile.success-flash { background: var(--neon-green); border-color: var(--neon-green); }
+        .grid-tile.fail-flash { background: var(--neon-pink); border-color: var(--neon-pink); }
+        .start-lock-btn { width: 100%; background: var(--neon-green); color: #000; border: none; padding: 14px; border-radius: 6px; font-weight: bold; text-transform: uppercase; cursor: pointer; }
+        .gl-best { font-size: 0.7rem; color: var(--text-muted); text-align: center; margin-top: -8px; margin-bottom: 12px; }
+
+        /* Game 4: Cipher Break */
+        .cp-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 0.85rem; color: var(--neon-blue); }
+        .cp-timer-container { width: 100%; height: 6px; background: #000; border-radius: 3px; overflow: hidden; margin-bottom: 16px; }
+        .cp-timer-fill { height: 100%; background: var(--neon-green); width: 100%; transition: width 1s linear, background 0.3s; }
+        .cp-hint { font-size: 0.75rem; color: var(--text-muted); text-align: center; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .cp-category { text-align: center; font-size: 0.65rem; color: var(--accent-blue); margin-bottom: 14px; }
+        .cp-answer-row { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; min-height: 44px; }
+        .cp-slot {
+            width: 32px; height: 38px; border: 2px solid #3a3a52; border-radius: 6px;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: bold; font-size: 1.05rem; color: var(--text-main);
+            background: #1a1a24; cursor: pointer; transition: all 0.15s;
+        }
+        .cp-slot.filled { border-color: var(--neon-blue); background: #202038; }
+        .cp-slot.shake { animation: shakeSlot 0.35s; border-color: var(--accent-red); }
+        @keyframes shakeSlot { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+        .cp-letter-bank { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+        .letter-tile {
+            width: 38px; height: 38px; border-radius: 8px; border: none;
+            background: #334155; color: var(--text-main); font-weight: bold; font-size: 1.05rem;
+            cursor: pointer; transition: all 0.15s;
+        }
+        .letter-tile:hover:not(:disabled) { background: var(--accent-blue); color: #000; transform: translateY(-2px); }
+        .letter-tile:disabled { opacity: 0.25; cursor: default; }
+        .cp-btn-row { display: flex; gap: 10px; }
+        .cp-action-btn {
+            flex: 1; border: 1px solid #3a3a52; background: #111118; color: var(--text-light);
+            padding: 10px; border-radius: 6px; cursor: pointer; font-size: 0.75rem; text-transform: uppercase;
+        }
+        .cp-action-btn:hover { border-color: var(--neon-blue); color: var(--neon-blue); }
+        .cp-feedback { text-align: center; font-size: 0.85rem; font-weight: bold; min-height: 20px; margin-top: 10px; }
+        .cp-best-note { font-size: 0.7rem; color: var(--text-muted); text-align: center; margin-top: 8px; }
+
+        /* Game 5: Stats Dashboard */
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+        .stat-card { background: #111118; border: 1px solid #222230; border-radius: 10px; padding: 12px; }
+        .stat-card .label { font-size: 0.6rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+        .stat-card .value { font-size: 1.25rem; font-weight: bold; color: var(--neon-blue); }
+        .rank-panel { background: #111118; border: 1px solid var(--neon-amber); border-radius: 10px; padding: 16px; text-align: center; margin-bottom: 16px; }
+        .rank-panel .rank-title { font-size: 1.05rem; color: var(--neon-amber); font-weight: bold; letter-spacing: 1px; margin-bottom: 8px; }
+        .rank-progress-container { width: 100%; height: 8px; background: #000; border-radius: 4px; overflow: hidden; }
+        .rank-progress-fill { height: 100%; background: linear-gradient(to right, var(--neon-amber), var(--neon-green)); width: 0%; transition: width 0.4s; }
+        .rank-panel .rank-next { font-size: 0.65rem; color: var(--text-muted); margin-top: 6px; }
+        .reset-btn { width: 100%; background: none; border: 1px solid var(--accent-red); color: var(--accent-red); padding: 10px; border-radius: 6px; cursor: pointer; font-size: 0.75rem; margin-top: auto; }
+        .reset-btn:hover { background: rgba(248, 113, 113, 0.1); }
+        .app-footer-note { text-align: center; font-size: 0.62rem; color: var(--text-muted); margin-top: 10px; letter-spacing: 0.3px; }
+
+        .badges-label { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+        .badges-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+        .badge-card {
+            background: #111118; border: 1px solid #222230; border-radius: 10px;
+            padding: 10px 6px; text-align: center; opacity: 0.35; transition: all 0.25s;
+        }
+        .badge-card.unlocked { opacity: 1; border-color: var(--neon-amber); box-shadow: 0 0 10px rgba(255,184,0,0.25); }
+        .badge-card .badge-icon { font-size: 1.4rem; display: block; margin-bottom: 4px; }
+        .badge-card .badge-name { font-size: 0.58rem; color: var(--text-light); text-transform: uppercase; letter-spacing: 0.3px; line-height: 1.2; }
+
+        .confetti-piece {
+            position: fixed; top: -20px; width: 8px; height: 14px; z-index: 10001;
+            animation: confettiFall linear forwards; pointer-events: none; border-radius: 2px;
+        }
+        @keyframes confettiFall { to { transform: translateY(110vh) rotate(360deg); opacity: 0.4; } }
+
+        .toast {
+            position: fixed; top: 20px; left: 50%;
+            transform: translateX(-50%) translateY(-20px);
+            background: var(--neon-green); color: #000;
+            padding: 10px 18px; border-radius: 8px; font-weight: bold; font-size: 0.8rem;
+            opacity: 0; transition: all 0.3s; z-index: 10000; pointer-events: none;
+            font-family: 'Courier New', monospace;
+        }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    </style>
+</head>
+<body>
+
+    <!-- Intro Animation Overlay -->
+    <div id="intro-screen">
+        <canvas id="matrix-canvas"></canvas>
+        <div class="intro-scanline"></div>
+        <div class="intro-content">
+            <svg class="logo-mark logo-mark-intro" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="One Source logo">
+                <circle class="logo-ring" cx="50" cy="50" r="32"/>
+                <line class="logo-spoke" x1="50" y1="50" x2="50" y2="14" stroke="var(--neon-blue)"/>
+                <line class="logo-spoke" x1="50" y1="50" x2="86" y2="50" stroke="var(--neon-pink)"/>
+                <line class="logo-spoke" x1="50" y1="50" x2="50" y2="86" stroke="var(--neon-amber)"/>
+                <line class="logo-spoke" x1="50" y1="50" x2="14" y2="50" stroke="var(--neon-violet)"/>
+                <circle class="logo-node" cx="50" cy="14" r="6" fill="var(--neon-blue)"/>
+                <circle class="logo-node" cx="86" cy="50" r="6" fill="var(--neon-pink)"/>
+                <circle class="logo-node" cx="50" cy="86" r="6" fill="var(--neon-amber)"/>
+                <circle class="logo-node" cx="14" cy="50" r="6" fill="var(--neon-violet)"/>
+                <circle class="logo-core" cx="50" cy="50" r="13" fill="var(--neon-green)"/>
+            </svg>
+            <div class="ascii-logo">ONE SOURCE</div>
+            <div class="intro-terminal" id="intro-terminal-lines"></div>
+            <div class="progress-bar-container">
+                <div class="progress-bar-fill" id="intro-progress"></div>
+            </div>
+            <div class="access-stamp" id="access-stamp">ACCESS GRANTED</div>
+        </div>
+        <button class="skip-intro" id="skip-intro-btn">SKIP &gt;&gt;</button>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <div class="modal-overlay" id="app-modal">
+        <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+            <h2 id="modal-title">Title</h2>
+            <div id="modal-body"></div>
+            <button class="modal-close-btn" id="modal-close-btn" onclick="closeModal()">Got it, let's play!</button>
+        </div>
+    </div>
+
+    <!-- Main Combined App Window -->
+    <div class="app-window" id="main-window">
+        <div class="main-header">
+            <div class="brand">
+                <svg class="logo-mark logo-mark-header" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="One Source logo">
+                    <circle class="logo-ring" cx="50" cy="50" r="32"/>
+                    <line class="logo-spoke" x1="50" y1="50" x2="50" y2="14" stroke="var(--neon-blue)"/>
+                    <line class="logo-spoke" x1="50" y1="50" x2="86" y2="50" stroke="var(--neon-pink)"/>
+                    <line class="logo-spoke" x1="50" y1="50" x2="50" y2="86" stroke="var(--neon-amber)"/>
+                    <line class="logo-spoke" x1="50" y1="50" x2="14" y2="50" stroke="var(--neon-violet)"/>
+                    <circle class="logo-node" cx="50" cy="14" r="6" fill="var(--neon-blue)"/>
+                    <circle class="logo-node" cx="86" cy="50" r="6" fill="var(--neon-pink)"/>
+                    <circle class="logo-node" cx="50" cy="86" r="6" fill="var(--neon-amber)"/>
+                    <circle class="logo-node" cx="14" cy="50" r="6" fill="var(--neon-violet)"/>
+                    <circle class="logo-core" cx="50" cy="50" r="13" fill="var(--neon-green)"/>
+                </svg>
+                <h1>ONE SOURCE</h1>
+            </div>
+            <div class="header-right">
+                <span class="rank-chip" id="header-rank">NOVICE</span>
+                <button class="icon-btn" id="help-toggle" title="How to play" aria-label="How to play" onclick="openHelpModal()">❓</button>
+                <button class="icon-btn" id="settings-toggle" title="Settings" aria-label="Settings" onclick="openSettingsModal()">⚙️</button>
+                <button class="mute-btn" id="mute-toggle" title="Toggle sound" aria-label="Toggle sound">🔊</button>
+            </div>
+        </div>
+
+        <div class="nav-tabs" role="tablist" aria-label="Game selection">
+            <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="game-fof" id="tab-fof" data-game="fof" onclick="switchGame('fof', this)">Friction</button>
+            <button class="tab-btn" role="tab" aria-selected="false" aria-controls="game-unveiled" id="tab-unveiled" data-game="unveiled" onclick="switchGame('unveiled', this)">Protocol</button>
+            <button class="tab-btn" role="tab" aria-selected="false" aria-controls="game-gridlock" id="tab-gridlock" data-game="gridlock" onclick="switchGame('gridlock', this)">Reactor</button>
+            <button class="tab-btn" role="tab" aria-selected="false" aria-controls="game-cipher" id="tab-cipher" data-game="cipher" onclick="switchGame('cipher', this)">Cipher</button>
+            <button class="tab-btn" role="tab" aria-selected="false" aria-controls="game-stats" id="tab-stats" data-game="stats" onclick="switchGame('stats', this)">Stats</button>
+        </div>
+
+        <!-- GAME 1: FACT OR FRICTION -->
+        <div id="game-fof" class="game-view active fof-body" role="tabpanel" aria-labelledby="tab-fof">
+            <div>
+                <div style="display:flex; justify-content:space-between; margin-bottom:15px; font-size:0.9rem; font-weight:bold; color:var(--text-main)">
+                    <span>Fact or Friction</span>
+                    <span style="color:var(--accent-blue)">Streak: <span id="fof-streak">0</span> 🔥</span>
+                </div>
+                <div class="card-container">
+                    <div class="card" id="fof-card">
+                        <span class="category" id="fof-category">LOADING</span>
+                        <p class="statement" id="fof-text">Loading...</p>
+                        <p class="explanation" id="fof-explanation"></p>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <div class="controls" id="fof-controls">
+                    <button class="fof-btn btn-fake" onclick="submitFof(false)">Cap (Fake)</button>
+                    <button class="fof-btn btn-fact" onclick="submitFof(true)">Fact (Real)</button>
+                </div>
+                <button class="fof-btn btn-next" id="fof-next-btn" onclick="nextFof()">Next Fact →</button>
+                <p class="best-streak-note">Best streak this session: <span id="fof-best-streak">0</span></p>
+            </div>
+        </div>
+
+        <!-- GAME 2: UNVEILED KNOWLEDGE PROTOCOLS -->
+        <div id="game-unveiled" class="game-view" role="tabpanel" aria-labelledby="tab-unveiled">
+            <div>
+                <div class="status-bar">
+                    <div style="font-size:0.85rem; color:var(--neon-blue); font-weight:bold;">OPERATOR <span id="uv-lvl">LVL 1</span></div>
+                    <div style="font-size:0.85rem; color:var(--neon-green); font-weight:bold;">SCORE: <span id="uv-score">0</span></div>
+                </div>
+                <div class="xp-bar-container"><div class="xp-bar-fill" id="uv-xp"></div></div>
+                <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--text-muted); margin-bottom:10px;">
+                    <span id="uv-node">NODE://0000</span>
+                    <span id="uv-cat">CAT: GEN</span>
+                </div>
+                <div id="uv-question" style="font-size:1rem; font-weight:bold; line-height:1.4; margin-bottom:15px;">Loading Encryption...</div>
+            </div>
+            <div>
+                <div class="options-grid" id="uv-options"></div>
+                <div class="feedback-view" id="uv-feedback">
+                    <div id="uv-status" style="font-weight:bold; margin-bottom:4px;"></div>
+                    <p id="uv-explain"></p>
+                </div>
+                <button class="action-btn" id="uv-master-btn" onclick="nextUv()">Continue</button>
+            </div>
+        </div>
+
+        <!-- GAME 3: GRIDLOCK REACTOR CORE -->
+        <div id="game-gridlock" class="game-view" role="tabpanel" aria-labelledby="tab-gridlock">
+            <div>
+                <div class="gridlock-stats">
+                    <span>SCORE: <span id="gl-score">0</span></span>
+                    <span>CORE LEVEL: <span id="gl-level">1</span></span>
+                </div>
+                <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:15px; text-align:center;" id="gl-instruction">
+                    Memorize the sequence and stabilize the grid core.
+                </p>
+                <div class="grid-core" id="reactor-grid"></div>
+                <p class="gl-best">Best core level: <span id="gl-best-level">1</span></p>
+            </div>
+            <button class="start-lock-btn" id="gl-start-btn" onclick="startGridlockSequence()">Initiate Stabilization</button>
+        </div>
+
+        <!-- GAME 4: CIPHER BREAK -->
+        <div id="game-cipher" class="game-view" role="tabpanel" aria-labelledby="tab-cipher">
+            <div>
+                <div class="cp-top">
+                    <span>SCORE: <span id="cp-score">0</span></span>
+                    <span>STREAK: <span id="cp-streak">0</span> 🔥</span>
+                </div>
+                <div class="cp-timer-container"><div class="cp-timer-fill" id="cp-timer-fill"></div></div>
+                <div class="cp-category" id="cp-category">CAT: GEN</div>
+                <div class="cp-hint" id="cp-hint">Decode the terminal string</div>
+                <div class="cp-answer-row" id="cp-answer-row"></div>
+                <div class="cp-letter-bank" id="cp-letter-bank"></div>
+                <div class="cp-feedback" id="cp-feedback"></div>
+            </div>
+            <div>
+                <div class="cp-btn-row">
+                    <button class="cp-action-btn" id="cp-clear-btn" onclick="cpClear()">Clear</button>
+                    <button class="cp-action-btn" id="cp-hint-btn" onclick="cpRevealHint()">Reveal Letter (-10)</button>
+                </div>
+                <button class="start-lock-btn" id="cp-start-btn" style="margin-top:12px;" onclick="startCipherRound()">Begin Decryption</button>
+                <p class="cp-best-note">Best streak this session: <span id="cp-best-streak">0</span></p>
+            </div>
+        </div>
+
+        <!-- GAME 5: STATS DASHBOARD -->
+        <div id="game-stats" class="game-view" role="tabpanel" aria-labelledby="tab-stats">
+            <div>
+                <div class="rank-panel">
+                    <div class="rank-title" id="stats-rank-title">NOVICE OPERATOR</div>
+                    <div class="rank-progress-container"><div class="rank-progress-fill" id="stats-rank-fill"></div></div>
+                    <div class="rank-next" id="stats-rank-next">0 / 200 total score to next rank</div>
+                </div>
+                <div class="badges-label">Badges</div>
+                <div class="badges-grid" id="badges-grid"></div>
+                <div class="stats-grid">
+                    <div class="stat-card"><div class="label">Total Score</div><div class="value" id="stats-total-score">0</div></div>
+                    <div class="stat-card"><div class="label">Friction Accuracy</div><div class="value" id="stats-fof-acc">0%</div></div>
+                    <div class="stat-card"><div class="label">Best Friction Streak</div><div class="value" id="stats-fof-streak">0</div></div>
+                    <div class="stat-card"><div class="label">Protocol Level</div><div class="value" id="stats-uv-lvl">1</div></div>
+                    <div class="stat-card"><div class="label">Reactor Best Level</div><div class="value" id="stats-gl-lvl">1</div></div>
+                    <div class="stat-card"><div class="label">Best Cipher Streak</div><div class="value" id="stats-cp-streak">0</div></div>
+                    <div class="stat-card"><div class="label">Questions Answered</div><div class="value" id="stats-total-answered">0</div></div>
+                </div>
+            </div>
+            <button class="reset-btn" onclick="resetAllProgress()">Reset session progress</button>
+            <p class="app-footer-note">One Source v1.0.0 — four games, one hub</p>
+        </div>
+    </div>
+
+    <script>
+        // ===================== AUDIO ENGINE =====================
+        let audioCtx = null;
+        let muted = false;
+
+        // ===================== HAPTICS =====================
+        function vibrate(pattern) {
+            if (muted) return;
+            if (navigator.vibrate) {
+                try { navigator.vibrate(pattern); } catch(e) {}
+            }
+        }
+
+        function ensureAudioCtx() {
+            if (!audioCtx) {
+                try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {}
+            }
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }
+        function synthSound(freq1, freq2, duration, type = 'sine') {
+            if (muted) return;
+            ensureAudioCtx();
+            if (!audioCtx) return;
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.frequency.setValueAtTime(freq1, audioCtx.currentTime);
+                if (freq2) osc.frequency.setValueAtTime(freq2, audioCtx.currentTime + duration * 0.4);
+                gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch(e) {}
+        }
+
+        document.getElementById('mute-toggle').addEventListener('click', () => {
+            muted = !muted;
+            document.getElementById('mute-toggle').innerText = muted ? '🔇' : '🔊';
+            if (!muted) synthSound(440, 660, 0.1);
+        });
+
+        // ===================== MODAL SYSTEM =====================
+        let lastFocusedEl = null;
+        function showModal(title, bodyHtml) {
+            lastFocusedEl = document.activeElement;
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-body').innerHTML = bodyHtml;
+            document.getElementById('app-modal').classList.add('show');
+            document.body.style.overflow = 'hidden';
+            setTimeout(() => document.getElementById('modal-close-btn').focus(), 50);
+        }
+        function closeModal() {
+            document.getElementById('app-modal').classList.remove('show');
+            document.body.style.overflow = '';
+            if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') lastFocusedEl.focus();
+        }
+        document.getElementById('app-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'app-modal') closeModal();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && document.getElementById('app-modal').classList.contains('show')) closeModal();
+        });
+
+        function openHelpModal() {
+            synthSound(440, 660, 0.08);
+            showModal('How To Play', `
+                <div class="modal-help-item"><strong>🎯 Fact or Friction</strong>Read the statement on the card. Tap FACT if you think it's true, or CAP if you think it's made up. Keep guessing right to build your streak!</div>
+                <div class="modal-help-item"><strong>🔐 Unveiled Protocol</strong>Pick the best answer to each question. Right answers earn score and XP, and enough XP levels up your Operator rank.</div>
+                <div class="modal-help-item"><strong>⚡ Gridlock Reactor</strong>Watch which tiles light up, then tap them back in the exact same order. Each round adds one more step to remember.</div>
+                <div class="modal-help-item"><strong>🧩 Cipher Break</strong>Tap the scrambled letters in order to spell out the secret word before the timer runs out. Stuck? Use Reveal Letter for a small hint.</div>
+                <div class="modal-help-item"><strong>📊 Stats</strong>See your combined score, current rank, and personal bests across every game in one place.</div>
+                <p class="modal-desc">Tip: open Settings (⚙️) anytime to change the difficulty or make the text bigger.</p>
+            `);
+        }
+
+        let difficultyMode = 'normal';
+        let textLarge = false;
+
+        const DIFFICULTY_INFO = {
+            relaxed: { cipherTimeAdj: null, gridlockSpeed: 1.6, label: 'No timers, no pressure. Play at your own pace.' },
+            easy: { cipherTimeAdj: 10, gridlockSpeed: 1.35, label: 'More time and slower sequences. Great for learning the ropes.' },
+            normal: { cipherTimeAdj: 0, gridlockSpeed: 1, label: 'The standard challenge.' },
+            hard: { cipherTimeAdj: -5, gridlockSpeed: 0.7, label: 'Less time and quicker sequences. For seasoned operators.' }
+        };
+
+        function openSettingsModal() {
+            synthSound(440, 660, 0.08);
+            lastFocusedEl = document.activeElement;
+            renderSettingsModal();
+            document.getElementById('app-modal').classList.add('show');
+            document.body.style.overflow = 'hidden';
+            setTimeout(() => document.getElementById('modal-close-btn').focus(), 50);
+        }
+
+        function renderSettingsModal() {
+            document.getElementById('modal-title').innerText = 'Settings';
+            document.getElementById('modal-body').innerHTML = `
+                <div class="modal-section">
+                    <div class="modal-label">Difficulty</div>
+                    <div class="segmented" id="difficulty-segmented">
+                        <button data-val="relaxed" onclick="setDifficulty('relaxed')">Relaxed</button>
+                        <button data-val="easy" onclick="setDifficulty('easy')">Easy</button>
+                        <button data-val="normal" onclick="setDifficulty('normal')">Normal</button>
+                        <button data-val="hard" onclick="setDifficulty('hard')">Hard</button>
+                    </div>
+                    <p class="modal-desc" id="difficulty-desc"></p>
+                </div>
+                <div class="modal-section">
+                    <div class="modal-label">Text Size</div>
+                    <div class="segmented" id="textsize-segmented">
+                        <button data-val="normal" onclick="setTextSize(false)">Normal</button>
+                        <button data-val="large" onclick="setTextSize(true)">Large</button>
+                    </div>
+                    <p class="modal-desc">Bigger text and buttons, easier to read at a glance.</p>
+                </div>
+                <div class="modal-section">
+                    <div class="modal-label">Sound</div>
+                    <div class="segmented" id="sound-segmented">
+                        <button data-val="on" onclick="setMuted(false)">On</button>
+                        <button data-val="off" onclick="setMuted(true)">Off</button>
+                    </div>
+                </div>
+            `;
+            updateSettingsModalUI();
+        }
+
+        function updateSettingsModalUI() {
+            document.querySelectorAll('#difficulty-segmented button').forEach(b => b.classList.toggle('active', b.dataset.val === difficultyMode));
+            document.getElementById('difficulty-desc').innerText = DIFFICULTY_INFO[difficultyMode].label;
+            document.querySelectorAll('#textsize-segmented button').forEach(b => b.classList.toggle('active', (b.dataset.val === 'large') === textLarge));
+            document.querySelectorAll('#sound-segmented button').forEach(b => b.classList.toggle('active', (b.dataset.val === 'off') === muted));
+        }
+
+        function setDifficulty(mode) {
+            difficultyMode = mode;
+            synthSound(500, 700, 0.08);
+            showToast(`DIFFICULTY: ${mode.toUpperCase()}`);
+            updateSettingsModalUI();
+        }
+
+        function setTextSize(large) {
+            textLarge = large;
+            document.body.classList.toggle('text-large', textLarge);
+            synthSound(500, 700, 0.08);
+            updateSettingsModalUI();
+        }
+
+        function setMuted(val) {
+            muted = val;
+            document.getElementById('mute-toggle').innerText = muted ? '🔇' : '🔊';
+            if (!muted) synthSound(440, 660, 0.1);
+            updateSettingsModalUI();
+        }
+
+        function showWelcomeModal() {
+            showModal('Welcome, Operator! 👋', `
+                <p style="font-family: system-ui, sans-serif; font-size:0.9rem; line-height:1.6; color: var(--text-light); margin-bottom: 14px;">
+                    One Source is four bite-sized games in one hub — trivia, memory, and word puzzles, all built to be fun at any age and any pace.
+                </p>
+                <div class="modal-help-item"><strong>🎯 Fact or Friction</strong>True or false trivia cards.</div>
+                <div class="modal-help-item"><strong>🔐 Unveiled Protocol</strong>Multiple-choice knowledge quiz.</div>
+                <div class="modal-help-item"><strong>⚡ Gridlock Reactor</strong>Simon-style memory challenge.</div>
+                <div class="modal-help-item"><strong>🧩 Cipher Break</strong>Unscramble the secret word.</div>
+                <p class="modal-desc">Use ❓ anytime for instructions, and ⚙️ to adjust difficulty or make text bigger.</p>
+            `);
+        }
+
+        // ===================== TOAST =====================
+        let toastTimer = null;
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.innerText = msg;
+            el.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+        }
+
+        // ===================== MATRIX RAIN (INTRO BACKGROUND) =====================
+        let matrixAnimId = null;
+        function startMatrixRain() {
+            const canvas = document.getElementById('matrix-canvas');
+            const ctx = canvas.getContext('2d');
+            function resize() {
+                canvas.width = canvas.offsetWidth;
+                canvas.height = canvas.offsetHeight;
+            }
+            resize();
+            window.addEventListener('resize', resize);
+
+            const chars = "01ABCDEFGHIJKLMNOPQRSTUVWXYZ$#@%&*";
+            const fontSize = 15;
+            let columns = Math.floor(canvas.width / fontSize);
+            let drops = Array(columns).fill(1);
+
+            function draw() {
+                columns = Math.floor(canvas.width / fontSize);
+                if (drops.length !== columns) drops = Array(columns).fill(1);
+                ctx.fillStyle = 'rgba(5,5,8,0.08)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#00ff66';
+                ctx.font = fontSize + 'px monospace';
+                for (let i = 0; i < drops.length; i++) {
+                    const text = chars[Math.floor(Math.random() * chars.length)];
+                    ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                    if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+                    drops[i]++;
+                }
+                matrixAnimId = requestAnimationFrame(draw);
+            }
+            draw();
+        }
+        function stopMatrixRain() {
+            if (matrixAnimId) cancelAnimationFrame(matrixAnimId);
+        }
+
+        // ===================== GLOBAL PROGRESS / RANK SYSTEM =====================
+        const RANKS = [
+            { name: "NOVICE OPERATOR", min: 0 },
+            { name: "FIELD ANALYST", min: 200 },
+            { name: "DATA OPERATIVE", min: 500 },
+            { name: "SIGNAL SPECIALIST", min: 1000 },
+            { name: "CORE ARCHITECT", min: 1800 },
+            { name: "SOURCE MASTER", min: 3000 }
+        ];
+
+        let globalStats = {
+            fofCorrect: 0, fofTotal: 0, fofBestStreak: 0,
+            uvScore: 0, uvLevel: 1,
+            glBestLevel: 1, glScore: 0,
+            cpScore: 0, cpBestStreak: 0,
+            totalAnswered: 0
+        };
+
+        function totalScore() {
+            return globalStats.uvScore + globalStats.glScore + globalStats.cpScore + (globalStats.fofCorrect * 25);
+        }
+
+        function currentRank() {
+            let idx = 0;
+            for (let i = 0; i < RANKS.length; i++) if (totalScore() >= RANKS[i].min) idx = i;
+            return idx;
+        }
+
+        function refreshHeaderRank() {
+            const idx = currentRank();
+            document.getElementById('header-rank').innerText = RANKS[idx].name.split(' ')[0];
+            checkAchievements();
+        }
+
+        // ===================== ACHIEVEMENTS / BADGES =====================
+        const BADGES = [
+            { id: 'first_steps', icon: '🌱', name: 'First Steps', check: () => globalStats.totalAnswered >= 1 },
+            { id: 'streak_starter', icon: '🔥', name: 'Streak Starter', check: () => globalStats.fofBestStreak >= 5 },
+            { id: 'sharp_mind', icon: '🧠', name: 'Sharp Mind', check: () => globalStats.uvLevel >= 3 },
+            { id: 'core_stabilizer', icon: '⚡', name: 'Core Stabilizer', check: () => globalStats.glBestLevel >= 5 },
+            { id: 'cipher_prodigy', icon: '🧩', name: 'Cipher Prodigy', check: () => globalStats.cpBestStreak >= 5 },
+            { id: 'source_master', icon: '👑', name: 'Source Master', check: () => currentRank() === RANKS.length - 1 }
+        ];
+        let unlockedBadges = new Set();
+
+        function checkAchievements() {
+            BADGES.forEach(b => {
+                if (!unlockedBadges.has(b.id) && b.check()) {
+                    unlockedBadges.add(b.id);
+                    showToast(`🏅 BADGE UNLOCKED: ${b.name}`);
+                    spawnConfetti();
+                    vibrate([20, 40, 20, 40, 20]);
+                    renderBadgesGrid();
+                }
+            });
+        }
+
+        function renderBadgesGrid() {
+            const grid = document.getElementById('badges-grid');
+            if (!grid) return;
+            grid.innerHTML = BADGES.map(b => `
+                <div class="badge-card ${unlockedBadges.has(b.id) ? 'unlocked' : ''}">
+                    <span class="badge-icon">${unlockedBadges.has(b.id) ? b.icon : '🔒'}</span>
+                    <span class="badge-name">${b.name}</span>
+                </div>
+            `).join('');
+        }
+
+        function spawnConfetti() {
+            const colors = ['#00ff66', '#00f0ff', '#ff0055', '#ffb800', '#b76bff'];
+            for (let i = 0; i < 24; i++) {
+                const el = document.createElement('div');
+                el.className = 'confetti-piece';
+                el.style.left = Math.random() * 100 + 'vw';
+                el.style.background = colors[Math.floor(Math.random() * colors.length)];
+                el.style.animationDuration = (1.1 + Math.random() * 0.9) + 's';
+                document.body.appendChild(el);
+                setTimeout(() => el.remove(), 2200);
+            }
+        }
+
+        function refreshStatsView() {
+            const score = totalScore();
+            const rankIdx = currentRank();
+            const rank = RANKS[rankIdx];
+            const nextRank = RANKS[rankIdx + 1];
+
+            document.getElementById('stats-rank-title').innerText = rank.name;
+            document.getElementById('stats-total-score').innerText = score;
+            const acc = globalStats.fofTotal > 0 ? Math.round((globalStats.fofCorrect / globalStats.fofTotal) * 100) : 0;
+            document.getElementById('stats-fof-acc').innerText = acc + '%';
+            document.getElementById('stats-fof-streak').innerText = globalStats.fofBestStreak;
+            document.getElementById('stats-uv-lvl').innerText = globalStats.uvLevel;
+            document.getElementById('stats-gl-lvl').innerText = globalStats.glBestLevel;
+            document.getElementById('stats-cp-streak').innerText = globalStats.cpBestStreak;
+            document.getElementById('stats-total-answered').innerText = globalStats.totalAnswered;
+
+            if (nextRank) {
+                const span = nextRank.min - rank.min;
+                const progress = Math.min(100, ((score - rank.min) / span) * 100);
+                document.getElementById('stats-rank-fill').style.width = progress + '%';
+                document.getElementById('stats-rank-next').innerText = `${score} / ${nextRank.min} total score to next rank`;
+            } else {
+                document.getElementById('stats-rank-fill').style.width = '100%';
+                document.getElementById('stats-rank-next').innerText = 'Maximum rank achieved';
+            }
+            refreshHeaderRank();
+            renderBadgesGrid();
+        }
+
+        function resetAllProgress() {
+            globalStats = { fofCorrect: 0, fofTotal: 0, fofBestStreak: 0, uvScore: 0, uvLevel: 1, glBestLevel: 1, glScore: 0, cpScore: 0, cpBestStreak: 0, totalAnswered: 0 };
+            unlockedBadges = new Set();
+            fofStreak = 0;
+            uvState = { score: 0, xp: 0, level: 1, currentIdx: 0, pool: [] };
+            glLevel = 1; glScore = 0; glSequence = []; glPlayToken++; glPlaybackInProgress = false; glPaused = false;
+            cpStreak = 0; cpScoreLocal = 0; cpPaused = false;
+            clearInterval(cpTimerInterval);
+            document.getElementById('fof-streak').innerText = '0';
+            document.getElementById('fof-best-streak').innerText = '0';
+            document.getElementById('uv-score').innerText = '0';
+            document.getElementById('uv-lvl').innerText = 'LVL 1';
+            document.getElementById('uv-xp').style.width = '0%';
+            document.getElementById('gl-score').innerText = '0';
+            document.getElementById('gl-level').innerText = '1';
+            document.getElementById('gl-best-level').innerText = '1';
+            document.getElementById('gl-start-btn').innerText = 'Initiate Stabilization';
+            document.getElementById('gl-start-btn').style.display = 'block';
+            document.getElementById('gl-instruction').innerText = 'Memorize the sequence and stabilize the grid core.';
+            document.getElementById('cp-score').innerText = '0';
+            document.getElementById('cp-streak').innerText = '0';
+            document.getElementById('cp-best-streak').innerText = '0';
+            resetCipherToIdle();
+            initFof();
+            initUv();
+            refreshStatsView();
+            showToast('SESSION PROGRESS RESET');
+        }
+
+        // ===================== INTRO HANDLER (BOOT SEQUENCE) =====================
+        const bootLines = [
+            ">>> INITIALIZING ONE SOURCE HUB...",
+            ">>> MOUNTING KNOWLEDGE PROTOCOLS...",
+            ">>> ESTABLISHING SECURE CONNECTION...",
+            ">>> DECRYPTING NODE ARRAY...",
+            ">>> CALIBRATING REACTOR CORES..."
+        ];
+
+        let introAdvanceTimer = null;
+        let introTypeTimer = null;
+
+        function typeLine(container, text, onDone) {
+            const lineEl = document.createElement('div');
+            lineEl.className = 'boot-line';
+            const textSpan = document.createElement('span');
+            const cursorSpan = document.createElement('span');
+            cursorSpan.className = 'cursor';
+            lineEl.appendChild(textSpan);
+            lineEl.appendChild(cursorSpan);
+            container.appendChild(lineEl);
+
+            let i = 0;
+            introTypeTimer = setInterval(() => {
+                textSpan.textContent = text.slice(0, i + 1);
+                i++;
+                synthSound(280 + Math.random() * 60, null, 0.02);
+                if (i >= text.length) {
+                    clearInterval(introTypeTimer);
+                    cursorSpan.remove();
+                    if (onDone) onDone();
+                }
+            }, 18);
+        }
+
+        function runBootSequence(idx) {
+            const container = document.getElementById('intro-terminal-lines');
+            if (idx >= bootLines.length) {
+                runSyncProgress();
+                return;
+            }
+            typeLine(container, bootLines[idx], () => {
+                introAdvanceTimer = setTimeout(() => runBootSequence(idx + 1), 180);
+            });
+        }
+
+        function runSyncProgress() {
+            const container = document.getElementById('intro-terminal-lines');
+            const statusEl = document.createElement('div');
+            statusEl.className = 'boot-line';
+            statusEl.id = 'dynamic-status';
+            statusEl.textContent = ">>> STATUS: SYNCING DATABASE [0%]";
+            container.appendChild(statusEl);
+
+            const progressFill = document.getElementById('intro-progress');
+            let progressCount = 0;
+            const progressInterval = setInterval(() => {
+                progressCount += 20;
+                statusEl.textContent = `>>> STATUS: SYNCING DATABASE [${progressCount}%]`;
+                progressFill.style.width = progressCount + '%';
+                synthSound(300 + progressCount * 4, null, 0.05);
+                if (progressCount >= 100) {
+                    clearInterval(progressInterval);
+                    introAdvanceTimer = setTimeout(showAccessGranted, 300);
+                }
+            }, 380);
+            introAdvanceTimer = progressInterval;
+        }
+
+        function showAccessGranted() {
+            const stamp = document.getElementById('access-stamp');
+            stamp.classList.add('show');
+            synthSound(523.25, 783.99, 0.4, 'triangle');
+            introAdvanceTimer = setTimeout(enterApp, 900);
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            startMatrixRain();
+            runBootSequence(0);
+
+            document.getElementById('skip-intro-btn').addEventListener('click', () => {
+                clearTimeout(introAdvanceTimer);
+                clearInterval(introAdvanceTimer);
+                clearInterval(introTypeTimer);
+                enterApp();
+            });
+        });
+
+        function enterApp() {
+            ensureAudioCtx();
+            synthSound(523.25, 783.99, 0.4, 'triangle');
+            stopMatrixRain();
+            document.getElementById('intro-screen').style.display = 'none';
+            document.getElementById('main-window').style.display = 'flex';
+            initAllGames();
+            setTimeout(showWelcomeModal, 400);
+        }
+
+        // ===================== NAVIGATION ENGINE =====================
+        function switchGame(gameKey, btnEl) {
+            synthSound(440, null, 0.05);
+            const prevActive = document.querySelector('.game-view.active');
+            const prevKey = prevActive ? prevActive.id.replace('game-', '') : null;
+
+            document.querySelectorAll('.game-view').forEach(view => view.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(btn => { btn.classList.remove('active'); btn.setAttribute('aria-selected', 'false'); });
+
+            document.getElementById('game-' + gameKey).classList.add('active');
+            if (btnEl) { btnEl.classList.add('active'); btnEl.setAttribute('aria-selected', 'true'); }
+
+            if (prevKey === 'gridlock' && gameKey !== 'gridlock' && glPlaybackInProgress) {
+                glPlayToken++;
+                glPaused = true;
+            }
+            if (gameKey === 'gridlock' && glPaused) {
+                glPaused = false;
+                document.getElementById('gl-instruction').innerText = "WELCOME BACK — REPLAYING SEQUENCE...";
+                const token = ++glPlayToken;
+                glPlaybackInProgress = true;
+                setTimeout(() => playSequenceChain(0, token), 500);
+            }
+
+            if (prevKey === 'cipher' && gameKey !== 'cipher' && cpRoundActive && !cpPaused && difficultyMode !== 'relaxed') {
+                clearInterval(cpTimerInterval);
+                cpPaused = true;
+                document.getElementById('cp-feedback').innerText = '⏸ Paused — come back to resume the timer';
+                document.getElementById('cp-feedback').style.color = 'var(--text-muted)';
+            }
+            if (gameKey === 'cipher' && cpPaused && cpRoundActive && difficultyMode !== 'relaxed') {
+                cpPaused = false;
+                document.getElementById('cp-feedback').innerText = '';
+                cpTimerInterval = setInterval(() => {
+                    cpTimeLeft -= 1;
+                    updateCipherTimerBar();
+                    if (cpTimeLeft <= 0) {
+                        clearInterval(cpTimerInterval);
+                        handleCipherTimeout();
+                    }
+                }, 1000);
+            }
+
+            if (gameKey === 'stats') refreshStatsView();
+        }
+
+        function initAllGames() {
+            initFof();
+            initUv();
+            initGridlock();
+            resetCipherToIdle();
+            refreshStatsView();
+        }
+
+        // ===================== DATABASE: FACT OR FRICTION =====================
+        const fofDatabase = [
+            { statement: "The total weight of all the ants on Earth is roughly equal to the total weight of all humans.", isFact: true, category: "Nature", explanation: "Correct! Biologists estimate there are roughly 20 quadrillion ants on Earth, matching human biomass." },
+            { statement: "Nintendo was founded as a company when dynamic electricity hadn't even been introduced to homes yet.", isFact: true, category: "History", explanation: "Fact! Nintendo was founded in 1889 as a handmade playing card company, way before video games." },
+            { statement: "Bananas grow towards the sun against gravity, a process called negative geotropism.", isFact: true, category: "Science", explanation: "Fact! This unique upward curve allows them to find light effectively." },
+            { statement: "The Great Wall of China is clearly visible from low Earth orbit without any magnification.", isFact: false, category: "Space", explanation: "Cap! It's too narrow and matches the environment color. Astronauts cannot see it natively." },
+            { statement: "Octopuses have three hearts, and two of them stop beating when the animal swims.", isFact: true, category: "Nature", explanation: "Fact! The two gill hearts pause during swimming, which is why octopuses prefer crawling." },
+            { statement: "Humans only use 10% of their brain at any given time.", isFact: false, category: "Science", explanation: "Cap! Brain scans show virtually all regions have activity over a day, even during rest." },
+            { statement: "Honey found in ancient Egyptian tombs thousands of years old is still technically edible.", isFact: true, category: "History", explanation: "Fact! Honey's low moisture and acidity make it one of the only foods that basically never spoils." },
+            { statement: "A single bolt of lightning is hotter than the surface of the sun.", isFact: true, category: "Science", explanation: "Fact! Lightning can reach about 30,000 Kelvin, roughly five times hotter than the sun's surface." },
+            { statement: "Goldfish have a memory span of only three seconds.", isFact: false, category: "Nature", explanation: "Cap! Studies show goldfish can remember things for months, including feeding schedules and mazes." },
+            { statement: "The first computer 'bug' was literally a moth found stuck in a relay.", isFact: true, category: "Tech", explanation: "Fact! In 1947, engineers found a moth in the Harvard Mark II and taped it into their logbook." },
+            { statement: "There are more possible chess games than atoms in the observable universe.", isFact: true, category: "Science", explanation: "Fact! The Shannon number estimates roughly 10^120 possible games, far exceeding the ~10^80 atoms." },
+            { statement: "Sharks existed before Saturn's rings formed.", isFact: true, category: "Nature", explanation: "Fact! Sharks predate the dinosaurs by 200 million years, and Saturn's rings may be under 400 million years old." },
+            { statement: "Napoleon Bonaparte was unusually short compared to men of his era.", isFact: false, category: "History", explanation: "Cap! At about 5'7\", he was roughly average height for a Frenchman in the early 1800s." },
+            { statement: "Venus is the hottest planet in the solar system, hotter than Mercury.", isFact: true, category: "Space", explanation: "Fact! Venus's thick CO2 atmosphere traps heat, making it hotter than Mercury despite being farther from the sun." },
+            { statement: "Wearing headphones for one hour can multiply the bacteria on your ears significantly.", isFact: true, category: "Science", explanation: "Fact! The warm, enclosed environment created by headphones can let ear bacteria multiply markedly." },
+            { statement: "The Eiffel Tower can grow taller in summer due to thermal expansion of its iron.", isFact: true, category: "Science", explanation: "Fact! Heat expands the iron structure, adding roughly 15 cm to its height during hot weather." }
+        ];
+
+        // ===================== DATABASE: UNVEILED PROTOCOLS =====================
+        const uvDatabase = [
+            { category: "BIOLOGY", question: "Why do your fingers and toes wrinkle up after a long bath?", options: ["Skin cells expanding via osmosis", "An evolutionary response for wet grip", "Loss of surface lipids", "Vessel dehydration"], correct: 1, explain: "It is an active autonomic nervous system response acting like treaded tires for better wet grip." },
+            { category: "SPACE", question: "What unique power asset keeps NASA's 1977 Voyager probes communicating?", options: ["Solar tracking sails", "Radioisotope Plutonium-238 decay", "Laser energy beams", "Lithium-ion hyper-capacitors"], correct: 1, explain: "They run on RTGs which directly convert heat generated by decaying plutonium into raw power." },
+            { category: "TECH", question: "What does the 'HTTP' in a web address actually stand for?", options: ["High Transfer Text Protocol", "HyperText Transfer Protocol", "Home Terminal Transport Path", "Hyperlink Text Transmission Process"], correct: 1, explain: "HyperText Transfer Protocol defines how messages are formatted and transmitted across the web." },
+            { category: "GEOGRAPHY", question: "Which country contains the largest number of active volcanoes?", options: ["Japan", "Iceland", "Indonesia", "United States"], correct: 2, explain: "Indonesia sits on the Pacific Ring of Fire and hosts well over 100 active volcanoes." },
+            { category: "HISTORY", question: "What was the primary cargo the Titanic was famously never carrying enough of?", options: ["Fuel reserves", "Lifeboats", "Radio operators", "Fresh water"], correct: 1, explain: "The Titanic carried lifeboats for roughly half its passengers, meeting outdated regulations of the time." },
+            { category: "SCIENCE", question: "What gives fresh-cut grass its distinctive smell?", options: ["Sulfur compounds", "Green leaf volatile chemicals released as a stress signal", "Chlorophyll breaking down", "Soil bacteria reacting to air"], correct: 1, explain: "Cutting grass triggers a release of green leaf volatiles, a chemical distress signal to nearby plants." },
+            { category: "SPACE", question: "Roughly how long does it take sunlight to reach Earth?", options: ["8 minutes", "60 seconds", "1 hour", "24 hours"], correct: 0, explain: "Light travels the roughly 150 million km to Earth in about 8 minutes and 20 seconds." },
+            { category: "BIOLOGY", question: "Which organ in the human body regenerates itself the fastest?", options: ["Heart", "Liver", "Skin", "Kidney"], correct: 1, explain: "The liver can regrow to nearly its original size even after losing up to two-thirds of its mass." },
+            { category: "TECH", question: "What was the first widely used web browser called?", options: ["Netscape Navigator", "Mosaic", "Internet Explorer", "Chrome"], correct: 1, explain: "NCSA Mosaic, released in 1993, was the first browser to make the web broadly accessible with images inline." },
+            { category: "GEOGRAPHY", question: "Which desert is the largest in the world by area?", options: ["Sahara", "Gobi", "Antarctic", "Arabian"], correct: 2, explain: "The Antarctic Desert is the largest, since deserts are defined by low precipitation, not heat." },
+            { category: "HISTORY", question: "The printing press, credited to Gutenberg, was first used mainly to reproduce what?", options: ["Newspapers", "The Bible", "Legal contracts", "Maps"], correct: 1, explain: "Gutenberg's press famously produced the Gutenberg Bible around 1455, one of the West's first mass-printed books." },
+            { category: "SCIENCE", question: "What is the most abundant gas in Earth's atmosphere?", options: ["Oxygen", "Carbon Dioxide", "Nitrogen", "Argon"], correct: 2, explain: "Nitrogen makes up about 78% of the atmosphere, far more than oxygen's roughly 21%." }
+        ];
+
+        // ===================== DATABASE: CIPHER BREAK =====================
+        const cipherDatabase = [
+            { word: "FIREWALL", hint: "Barrier that filters network traffic", category: "TECH" },
+            { word: "PLASMA", hint: "The fourth fundamental state of matter", category: "SCIENCE" },
+            { word: "NEBULA", hint: "A cloud of dust and gas in space", category: "SPACE" },
+            { word: "QUANTUM", hint: "Physics of the very small and probabilistic", category: "SCIENCE" },
+            { word: "GRAVITY", hint: "The force that pulls objects toward mass", category: "SCIENCE" },
+            { word: "NEURON", hint: "A nerve cell that transmits signals", category: "BIOLOGY" },
+            { word: "PROTOCOL", hint: "A set of rules for data exchange", category: "TECH" },
+            { word: "VOLTAGE", hint: "Electrical potential difference", category: "TECH" },
+            { word: "BINARY", hint: "A number system of only 0s and 1s", category: "TECH" },
+            { word: "REACTOR", hint: "A vessel that sustains a controlled reaction", category: "SCIENCE" },
+            { word: "SATELLITE", hint: "An object that orbits a planet", category: "SPACE" },
+            { word: "ALGORITHM", hint: "A step-by-step problem-solving procedure", category: "TECH" },
+            { word: "PHOTON", hint: "A particle of light", category: "SCIENCE" },
+            { word: "GLACIER", hint: "A slow-moving river of ice", category: "NATURE" },
+            { word: "ENZYME", hint: "A protein that speeds up reactions", category: "BIOLOGY" },
+            { word: "ASTEROID", hint: "A rocky body orbiting the sun", category: "SPACE" }
+        ];
+
+        // ===================== GAME 1 ENGINE: FACT OR FRICTION =====================
+        let fofStreak = 0, fofPool = [], currentFofQ = {};
+        function initFof() { fofPool = [...Array(fofDatabase.length).keys()]; loadFofQ(); }
+        function loadFofQ() {
+            if (fofPool.length === 0) fofPool = [...Array(fofDatabase.length).keys()];
+            const idx = fofPool.splice(Math.floor(Math.random() * fofPool.length), 1)[0];
+            currentFofQ = fofDatabase[idx];
+            document.getElementById('fof-category').innerText = currentFofQ.category;
+            document.getElementById('fof-text').innerText = currentFofQ.statement;
+            document.getElementById('fof-text').style.display = 'block';
+            document.getElementById('fof-explanation').style.display = 'none';
+            document.getElementById('fof-controls').style.display = 'flex';
+            document.getElementById('fof-next-btn').style.display = 'none';
+            document.getElementById('fof-card').style.borderColor = "#334155";
+        }
+        function submitFof(guess) {
+            const correct = guess === currentFofQ.isFact;
+            fofStreak = correct ? fofStreak + 1 : 0;
+            globalStats.fofTotal += 1;
+            globalStats.totalAnswered += 1;
+            if (correct) globalStats.fofCorrect += 1;
+            if (fofStreak > globalStats.fofBestStreak) {
+                globalStats.fofBestStreak = fofStreak;
+                document.getElementById('fof-best-streak').innerText = globalStats.fofBestStreak;
+                if (fofStreak > 0 && fofStreak % 5 === 0) showToast(`🔥 ${fofStreak}-STREAK BONUS!`);
+            }
+            document.getElementById('fof-streak').innerText = fofStreak;
+            document.getElementById('fof-card').style.borderColor = correct ? "var(--accent-green)" : "var(--accent-red)";
+            synthSound(correct ? 587 : 220, correct ? 880 : 146, 0.25);
+            vibrate(correct ? 15 : [30, 30, 30]);
+            document.getElementById('fof-text').style.display = 'none';
+            document.getElementById('fof-explanation').innerText = currentFofQ.explanation;
+            document.getElementById('fof-explanation').style.display = 'block';
+            document.getElementById('fof-controls').style.display = 'none';
+            document.getElementById('fof-next-btn').style.display = 'block';
+            refreshHeaderRank();
+        }
+        function nextFof() { loadFofQ(); }
+
+        // ===================== GAME 2 ENGINE: UNVEILED =====================
+        let uvState = { score: 0, xp: 0, level: 1, currentIdx: 0, pool: [] };
+        function initUv() { fillUvPool(); renderUvNode(); }
+        function fillUvPool() { uvState.pool = Array.from({ length: uvDatabase.length }, (_, i) => i); }
+        function renderUvNode() {
+            if (uvState.pool.length === 0) fillUvPool();
+            uvState.currentIdx = uvState.pool.splice(Math.floor(Math.random() * uvState.pool.length), 1)[0];
+            const qData = uvDatabase[uvState.currentIdx];
+            document.getElementById('uv-node').innerText = `NODE://${Math.floor(1000 + Math.random() * 9000)}`;
+            document.getElementById('uv-cat').innerText = `CAT: ${qData.category}`;
+            document.getElementById('uv-question').innerText = qData.question;
+            const optionsBox = document.getElementById('uv-options');
+            optionsBox.innerHTML = '';
+            document.getElementById('uv-feedback').style.display = 'none';
+            document.getElementById('uv-master-btn').style.display = 'none';
+
+            qData.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = `${String.fromCharCode(65 + idx)}) ${opt}`;
+                btn.onclick = () => evalUv(idx);
+                optionsBox.appendChild(btn);
+            });
+        }
+        function evalUv(chosenIdx) {
+            const qData = uvDatabase[uvState.currentIdx];
+            const buttons = document.querySelectorAll('#uv-options .option-btn');
+            buttons.forEach(b => b.disabled = true);
+            const correct = chosenIdx === qData.correct;
+
+            buttons[chosenIdx].classList.add(correct ? 'correct' : 'incorrect');
+            buttons[qData.correct].classList.add('correct');
+
+            const status = document.getElementById('uv-status');
+            globalStats.totalAnswered += 1;
+            if (correct) {
+                synthSound(587, 880, 0.25);
+                vibrate(15);
+                uvState.score += 50; uvState.xp += 40;
+                status.innerText = "DECRYPTION SUCCESSFUL"; status.style.color = "var(--neon-green)";
+            } else {
+                synthSound(220, 146, 0.3);
+                vibrate([30, 30, 30]);
+                uvState.xp += 10;
+                status.innerText = "NOT QUITE — HERE'S THE ANSWER"; status.style.color = "var(--neon-pink)";
+            }
+
+            let targetXp = uvState.level * 100;
+            if (uvState.xp >= targetXp) {
+                uvState.xp -= targetXp;
+                uvState.level++;
+                showToast(`⚡ OPERATOR LEVEL UP: LVL ${uvState.level}`);
+            }
+
+            document.getElementById('uv-score').innerText = uvState.score;
+            document.getElementById('uv-lvl').innerText = `LVL ${uvState.level}`;
+            document.getElementById('uv-xp').style.width = `${(uvState.xp / (uvState.level * 100)) * 100}%`;
+
+            document.getElementById('uv-explain').innerText = qData.explain;
+            document.getElementById('uv-feedback').style.display = 'block';
+            document.getElementById('uv-master-btn').style.display = 'block';
+
+            globalStats.uvScore = uvState.score;
+            globalStats.uvLevel = uvState.level;
+            refreshHeaderRank();
+        }
+        function nextUv() { renderUvNode(); }
+
+        // ===================== GAME 3 ENGINE: GRIDLOCK REACTOR CORE =====================
+        let glSequence = [], glUserSequence = [], glLevel = 1, glScore = 0, glAcceptInput = false;
+        let glPlayToken = 0, glPlaybackInProgress = false, glPaused = false;
+        function initGridlock() {
+            const grid = document.getElementById('reactor-grid');
+            grid.innerHTML = '';
+            for (let i = 0; i < 16; i++) {
+                const tile = document.createElement('div');
+                tile.className = 'grid-tile';
+                tile.dataset.id = i;
+                tile.tabIndex = 0;
+                tile.onclick = () => handleGridClick(i);
+                tile.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleGridClick(i); } };
+                grid.appendChild(tile);
+            }
+        }
+        function startGridlockSequence() {
+            glUserSequence = [];
+            glAcceptInput = false;
+            glPlaybackInProgress = true;
+            document.getElementById('gl-start-btn').style.display = 'none';
+            document.getElementById('gl-instruction').innerText = "CALIBRATING GENERATOR CORES...";
+
+            glSequence.push(Math.floor(Math.random() * 16));
+            const token = ++glPlayToken;
+            playSequenceChain(0, token);
+        }
+        function playSequenceChain(index, token) {
+            if (token !== glPlayToken) return;
+            if (index >= glSequence.length) {
+                glAcceptInput = true;
+                glPlaybackInProgress = false;
+                document.getElementById('gl-instruction').innerText = "REPLICATE LOCK SEQUENCE NOW";
+                return;
+            }
+            const speed = DIFFICULTY_INFO[difficultyMode].gridlockSpeed;
+            const tileId = glSequence[index];
+            const tile = document.querySelector(`[data-id='${tileId}']`);
+            setTimeout(() => {
+                if (token !== glPlayToken) return;
+                tile.classList.add('active-flash');
+                synthSound(350 + tileId * 25, null, 0.15, 'triangle');
+                setTimeout(() => {
+                    if (token !== glPlayToken) return;
+                    tile.classList.remove('active-flash');
+                    setTimeout(() => playSequenceChain(index + 1, token), 200 * speed);
+                }, 300 * speed);
+            }, 100 * speed);
+        }
+        function handleGridClick(id) {
+            if (!glAcceptInput) return;
+            const tile = document.querySelector(`[data-id='${id}']`);
+            glUserSequence.push(id);
+            vibrate(10);
+
+            const currentStep = glUserSequence.length - 1;
+            if (glUserSequence[currentStep] !== glSequence[currentStep]) {
+                tile.classList.add('fail-flash');
+                synthSound(150, 80, 0.5, 'sawtooth');
+                vibrate([40, 40, 40]);
+                document.getElementById('gl-instruction').innerText = "SEQUENCE BROKEN — LET'S TRY AGAIN!";
+                globalStats.glScore += glScore;
+                if (glLevel > globalStats.glBestLevel) {
+                    globalStats.glBestLevel = glLevel;
+                    document.getElementById('gl-best-level').innerText = globalStats.glBestLevel;
+                }
+                setTimeout(() => {
+                    tile.classList.remove('fail-flash');
+                    glSequence = [];
+                    glLevel = 1;
+                    glScore = 0;
+                    document.getElementById('gl-score').innerText = glScore;
+                    document.getElementById('gl-level').innerText = glLevel;
+                    document.getElementById('gl-start-btn').innerText = "RE-INITIALIZE RE-CORE";
+                    document.getElementById('gl-start-btn').style.display = 'block';
+                    refreshHeaderRank();
+                }, 600);
+                glAcceptInput = false;
+                return;
+            }
+
+            tile.classList.add('success-flash');
+            synthSound(400 + id * 20, null, 0.1);
+            setTimeout(() => tile.classList.remove('success-flash'), 150);
+
+            if (glUserSequence.length === glSequence.length) {
+                glScore += glLevel * 10;
+                glLevel += 1;
+                document.getElementById('gl-score').innerText = glScore;
+                document.getElementById('gl-level').innerText = glLevel;
+                if (glLevel > globalStats.glBestLevel) {
+                    globalStats.glBestLevel = glLevel;
+                    document.getElementById('gl-best-level').innerText = globalStats.glBestLevel;
+                }
+                glAcceptInput = false;
+                document.getElementById('gl-instruction').innerText = "CORE STABILIZED! LOCK EXPANDING...";
+                if ((glLevel - 1) % 5 === 0 && glLevel > 1) showToast(`⚙️ CORE LEVEL ${glLevel} REACHED!`);
+                setTimeout(() => startGridlockSequence(), 1000);
+            }
+        }
+
+        // ===================== GAME 4 ENGINE: CIPHER BREAK =====================
+        let cpCurrent = null, cpAnswer = [], cpBank = [], cpStreak = 0, cpScoreLocal = 0, cpPaused = false;
+        let cpTimerInterval = null, cpTimeLeft = 0, cpTotalTime = 0, cpRoundActive = false;
+
+        function shuffleWord(word) {
+            let letters = word.split('');
+            let shuffled;
+            do {
+                shuffled = [...letters].sort(() => Math.random() - 0.5);
+            } while (shuffled.join('') === word && word.length > 1);
+            return shuffled;
+        }
+
+        function resetCipherToIdle() {
+            clearInterval(cpTimerInterval);
+            cpRoundActive = false;
+            cpPaused = false;
+            document.getElementById('cp-answer-row').innerHTML = '';
+            document.getElementById('cp-letter-bank').innerHTML = '';
+            document.getElementById('cp-hint').innerText = 'Decode the terminal string';
+            document.getElementById('cp-category').innerText = 'CAT: —';
+            document.getElementById('cp-feedback').innerText = '';
+            document.getElementById('cp-timer-fill').style.width = '100%';
+            document.getElementById('cp-timer-fill').style.background = 'var(--neon-green)';
+            document.getElementById('cp-start-btn').style.display = 'block';
+            document.getElementById('cp-start-btn').innerText = 'Begin Decryption';
+        }
+
+        function startCipherRound() {
+            document.getElementById('cp-start-btn').style.display = 'none';
+            const entry = cipherDatabase[Math.floor(Math.random() * cipherDatabase.length)];
+            cpCurrent = entry;
+            cpAnswer = [];
+            cpBank = shuffleWord(entry.word);
+            cpRoundActive = true;
+
+            document.getElementById('cp-hint').innerText = entry.hint;
+            document.getElementById('cp-category').innerText = `CAT: ${entry.category}`;
+            document.getElementById('cp-feedback').innerText = '';
+
+            renderCipherSlots();
+            renderCipherBank();
+
+            clearInterval(cpTimerInterval);
+            const fill = document.getElementById('cp-timer-fill');
+            if (difficultyMode === 'relaxed') {
+                fill.style.width = '100%';
+                fill.style.background = 'var(--neon-green)';
+                document.getElementById('cp-feedback').innerText = '⏳ Relaxed mode — no time limit';
+                document.getElementById('cp-feedback').style.color = 'var(--text-muted)';
+                cpTotalTime = 0;
+                cpTimeLeft = 0;
+            } else {
+                cpTotalTime = Math.max(10, 18 + Math.min(10, entry.word.length) + DIFFICULTY_INFO[difficultyMode].cipherTimeAdj);
+                cpTimeLeft = cpTotalTime;
+                updateCipherTimerBar();
+                cpTimerInterval = setInterval(() => {
+                    cpTimeLeft -= 1;
+                    updateCipherTimerBar();
+                    if (cpTimeLeft <= 0) {
+                        clearInterval(cpTimerInterval);
+                        handleCipherTimeout();
+                    }
+                }, 1000);
+            }
+        }
+
+        function updateCipherTimerBar() {
+            const pct = Math.max(0, (cpTimeLeft / cpTotalTime) * 100);
+            const fill = document.getElementById('cp-timer-fill');
+            fill.style.width = pct + '%';
+            fill.style.background = pct < 30 ? 'var(--neon-pink)' : (pct < 60 ? 'var(--neon-amber)' : 'var(--neon-green)');
+        }
+
+        function renderCipherSlots() {
+            const row = document.getElementById('cp-answer-row');
+            row.innerHTML = '';
+            for (let i = 0; i < cpCurrent.word.length; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'cp-slot';
+                if (cpAnswer[i]) {
+                    slot.classList.add('filled');
+                    slot.innerText = cpAnswer[i].letter;
+                    slot.onclick = () => removeCipherLetter(i);
+                } else {
+                    slot.innerText = '';
+                }
+                row.appendChild(slot);
+            }
+        }
+
+        function renderCipherBank() {
+            const bank = document.getElementById('cp-letter-bank');
+            bank.innerHTML = '';
+            cpBank.forEach((letter, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'letter-tile';
+                btn.innerText = letter;
+                btn.tabIndex = 0;
+                const used = cpAnswer.some(a => a.bankIdx === idx);
+                btn.disabled = used || !cpRoundActive;
+                btn.onclick = () => pickCipherLetter(letter, idx);
+                bank.appendChild(btn);
+            });
+        }
+
+        function pickCipherLetter(letter, bankIdx) {
+            if (!cpRoundActive) return;
+            if (cpAnswer.length >= cpCurrent.word.length) return;
+            cpAnswer.push({ letter, bankIdx });
+            synthSound(500 + cpAnswer.length * 15, null, 0.06);
+            renderCipherSlots();
+            renderCipherBank();
+            if (cpAnswer.length === cpCurrent.word.length) checkCipherAnswer();
+        }
+
+        function removeCipherLetter(slotIdx) {
+            if (!cpRoundActive) return;
+            cpAnswer.splice(slotIdx, 1);
+            renderCipherSlots();
+            renderCipherBank();
+        }
+
+        function cpClear() {
+            if (!cpRoundActive) return;
+            cpAnswer = [];
+            renderCipherSlots();
+            renderCipherBank();
+        }
+
+        function cpRevealHint() {
+            if (!cpRoundActive) return;
+            for (let i = 0; i < cpCurrent.word.length; i++) {
+                if (!cpAnswer[i]) {
+                    const correctLetter = cpCurrent.word[i];
+                    const bankIdx = cpBank.findIndex((l, idx) => l === correctLetter && !cpAnswer.some(a => a.bankIdx === idx));
+                    if (bankIdx !== -1) {
+                        cpAnswer[i] = { letter: correctLetter, bankIdx };
+                        cpScoreLocal = Math.max(0, cpScoreLocal - 10);
+                        renderCipherSlots();
+                        renderCipherBank();
+                        if (cpAnswer.filter(Boolean).length === cpCurrent.word.length) checkCipherAnswer();
+                    }
+                    break;
+                }
+            }
+        }
+
+        function checkCipherAnswer() {
+            const built = cpAnswer.map(a => a.letter).join('');
+            if (built === cpCurrent.word) {
+                cpRoundActive = false;
+                clearInterval(cpTimerInterval);
+                const timeBonus = cpTotalTime > 0 ? Math.round((cpTimeLeft / cpTotalTime) * 30) : 15;
+                const gained = 40 + timeBonus;
+                cpScoreLocal += gained;
+                cpStreak += 1;
+                globalStats.totalAnswered += 1;
+                if (cpStreak > globalStats.cpBestStreak) {
+                    globalStats.cpBestStreak = cpStreak;
+                    document.getElementById('cp-best-streak').innerText = globalStats.cpBestStreak;
+                    if (cpStreak > 0 && cpStreak % 5 === 0) showToast(`🔐 ${cpStreak}-STREAK DECRYPTION!`);
+                }
+                globalStats.cpScore = cpScoreLocal;
+                document.getElementById('cp-score').innerText = cpScoreLocal;
+                document.getElementById('cp-streak').innerText = cpStreak;
+                document.getElementById('cp-feedback').innerText = `✓ DECODED: ${cpCurrent.word} (+${gained})`;
+                document.getElementById('cp-feedback').style.color = 'var(--neon-green)';
+                synthSound(587, 880, 0.3);
+                vibrate(15);
+                document.getElementById('cp-start-btn').innerText = 'Next String →';
+                document.getElementById('cp-start-btn').style.display = 'block';
+                refreshHeaderRank();
+            } else {
+                document.querySelectorAll('#cp-answer-row .cp-slot').forEach(s => s.classList.add('shake'));
+                synthSound(200, 140, 0.2, 'sawtooth');
+                vibrate([30, 30, 30]);
+                setTimeout(() => {
+                    cpAnswer = [];
+                    renderCipherSlots();
+                    renderCipherBank();
+                }, 350);
+            }
+        }
+
+        function handleCipherTimeout() {
+            cpRoundActive = false;
+            cpStreak = 0;
+            globalStats.totalAnswered += 1;
+            document.getElementById('cp-streak').innerText = cpStreak;
+            document.getElementById('cp-feedback').innerText = `⏱ TIME UP — ANSWER WAS: ${cpCurrent.word}`;
+            document.getElementById('cp-feedback').style.color = 'var(--neon-pink)';
+            synthSound(150, 80, 0.4, 'sawtooth');
+            vibrate([40, 40, 40]);
+            document.getElementById('cp-start-btn').innerText = 'Try Next String →';
+            document.getElementById('cp-start-btn').style.display = 'block';
+            renderCipherBank();
+        }
+    </script>
+</body>
+</html>
